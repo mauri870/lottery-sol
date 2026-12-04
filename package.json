@@ -1,8 +1,9 @@
 {
   "private": true,
   "scripts": {
-    "build": "forge build",
-    "test": "forge test"
+    "build": "bash script/foundry.sh forge build",
+    "test": "bash script/foundry.sh forge test",
+    "forge": "bash script/foundry.sh forge"
   },
   "dependencies": {
     "@chainlink/contracts": "2.0.0"
