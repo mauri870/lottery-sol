@@ -87,7 +87,7 @@ contract Lottery {
             lotteryEnded == false,
             "The lottery has ended. Please check if you won the price!"
         );
-        require(players.length == 0, "Not enough players participating");
+        require(players.length > 0, "Not enough players participating");
 
         uint256 randomNumber = rng.randomResult();
         winnerPlayerIndex = (randomNumber % players.length) + 1;
