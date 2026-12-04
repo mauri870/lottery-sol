@@ -53,7 +53,7 @@ contract Lottery {
     modifier withinDeadline() {
         require(
             block.timestamp <= deadline,
-            "This lottery has has reached it's deadline."
+            "This lottery has reached its deadline."
         );
         _;
     }
@@ -103,7 +103,7 @@ contract Lottery {
         require(drawingStarted, "The drawing has not started yet");
         require(
             lotteryEnded == false,
-            "The lottery has ended. Please check if you won the price!"
+            "The lottery has ended. Please check if you won the prize!"
         );
         require(rng.randomFulfilled(), "The random number is not available yet");
 
