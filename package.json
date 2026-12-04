@@ -1,5 +1,14 @@
 {
+  "private": true,
+  "scripts": {
+    "build": "forge build",
+    "test": "forge test"
+  },
   "dependencies": {
     "@chainlink/contracts": "^0.2.2"
+  },
+  "devDependencies": {
+    "@foundry-rs/forge": "1.7.1",
+    "forge-std": "github:foundry-rs/forge-std#v1.16.2"
   }
 }

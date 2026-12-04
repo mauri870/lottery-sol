@@ -6,3 +6,43 @@
   version "0.2.2"
   resolved "https://registry.yarnpkg.com/@chainlink/contracts/-/contracts-0.2.2.tgz#8ea2079d8b22d25807fc63b98ccd3dc0bc2a33fe"
   integrity sha512-wxXPbt7O3aZaUSG34ufFASC5amRSL6eeYCqsa+2gpqbB8Hk7B7FydEDCI5dqvAC444TlFskPHcVbizCZkRHPpw==
+
+"@foundry-rs/forge-darwin-amd64@1.7.1":
+  version "1.7.1"
+  resolved "https://registry.yarnpkg.com/@foundry-rs/forge-darwin-amd64/-/forge-darwin-amd64-1.7.1.tgz#5b08e625f36b6355b52ef7b0ed4f05612e8bfafe"
+  integrity sha512-0P18bZyXiCJ5YJMQ+FgOE3WToqt7qBp8eyeBWFAIHX79hwN8RWtvdBWJ6ZcYH14lWZVuN8oYi8Wkth/t3jAa8g==
+
+"@foundry-rs/forge-darwin-arm64@1.7.1":
+  version "1.7.1"
+  resolved "https://registry.yarnpkg.com/@foundry-rs/forge-darwin-arm64/-/forge-darwin-arm64-1.7.1.tgz#7a146ac0cc7214b942d9974b42aaf8003d249d04"
+  integrity sha512-PwvdcKxniBoIic163Gw8t7rIOfE8ZfV2mCM2WOXnGdsUbCJRvkqCWq4qidkUORbibhfiRTyw3991hMFL8/qEfw==
+
+"@foundry-rs/forge-linux-amd64@1.7.1":
+  version "1.7.1"
+  resolved "https://registry.yarnpkg.com/@foundry-rs/forge-linux-amd64/-/forge-linux-amd64-1.7.1.tgz#a8c467a9f366a7596bca1c40842ecbe99a8a0fce"
+  integrity sha512-/HQddyTanVOJKgvilmZrf8VOf7mhvwrWb59W73w5W5flX7b6zNh9CR6hKZzJwiRRi5Sxk/JOFEYIeKsQx7Teqg==
+
+"@foundry-rs/forge-linux-arm64@1.7.1":
+  version "1.7.1"
+  resolved "https://registry.yarnpkg.com/@foundry-rs/forge-linux-arm64/-/forge-linux-arm64-1.7.1.tgz#9ed7fdc5de15cc2a701d985c8ee9f27671c3a1b7"
+  integrity sha512-jt+6H8AWHauP8kP+miMKJkMjC6UCHm6NRjO5D+5ca416o6iJGPURNs+Nlb0WWnb1gaCj7sXUZqpxH73Ub+YBWg==
+
+"@foundry-rs/forge-win32-amd64@1.7.1":
+  version "1.7.1"
+  resolved "https://registry.yarnpkg.com/@foundry-rs/forge-win32-amd64/-/forge-win32-amd64-1.7.1.tgz#3eacd6375b67559b57e48eade616dd805a838b04"
+  integrity sha512-WK+gWWlWYpgrsrKcle4hzV5k5TPoVE8acsnNnmckQhvcbcZBG2VukpkqFCJgOpPX1xuSYtskHTIhJbCx1w854w==
+
+"@foundry-rs/forge@1.7.1":
+  version "1.7.1"
+  resolved "https://registry.yarnpkg.com/@foundry-rs/forge/-/forge-1.7.1.tgz#cf1a731c1e8299643301bf197949077a26fd9d89"
+  integrity sha512-ji244KYCP15RTaHg/V3VpTarX+8Tl7qm54B8laVeabbUMKhsJI5QK28gh5fbTxndB7tdsnbliwdrx/FwAXzEoA==
+  optionalDependencies:
+    "@foundry-rs/forge-darwin-amd64" "1.7.1"
+    "@foundry-rs/forge-darwin-arm64" "1.7.1"
+    "@foundry-rs/forge-linux-amd64" "1.7.1"
+    "@foundry-rs/forge-linux-arm64" "1.7.1"
+    "@foundry-rs/forge-win32-amd64" "1.7.1"
+
+"forge-std@github:foundry-rs/forge-std#v1.16.2":
+  version "1.16.2"
+  resolved "https://codeload.github.com/foundry-rs/forge-std/tar.gz/bf647bd6046f2f7da30d0c2bf435e5c76a780c1b"

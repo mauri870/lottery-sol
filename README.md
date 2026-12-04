@@ -12,9 +12,11 @@ The winner can then invoke claimWinningPrice to receive the prize.
 
 Further calls to buyTicket, startDrawing, finishDrawing and claimWinningPrice are forbidden.
 
+The project is built with [Foundry](https://getfoundry.sh), installed locally by yarn:
+
 ```bash
-truffle compile
-truffle deploy
+yarn install
+yarn build
 ```
 
 
