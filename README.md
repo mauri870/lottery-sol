@@ -8,7 +8,7 @@ Everyone can buy a ticket until the deadline ends.
 
 Once the deadline is reached, anyone can invoke the function startDrawing once to request a random number from a Chainlink oracle. After the oracle answers, anyone can invoke finishDrawing once to select the winner. The request is paid by a Chainlink VRF v2.5 subscription, which must hold enough LINK before startDrawing is invoked. A request that stays unfunded eventually expires, and the lottery cannot request another one.
 
-If the drawing stalls, every player can invoke claimRefund to get the price of their tickets back. Refunds open 7 days after startDrawing, or 7 days after the deadline if nobody invoked it, and only while the random number has not arrived. startDrawing is rejected once that first period has passed, and finishDrawing once any player has been refunded.
+If the drawing stalls, every player can invoke claimRefund to get the price of their tickets back, and the deployer gets back any ETH sent at deployment. Refunds open 7 days after startDrawing, or 7 days after the deadline if nobody invoked it, and only while the random number has not arrived. startDrawing is rejected once that first period has passed, and finishDrawing once any refund has been paid.
 
 The owner of the RandomNumberGenerator contract can replace the VRF coordinator, so players have to trust the deployer.
 

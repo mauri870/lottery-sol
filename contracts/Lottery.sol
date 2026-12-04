@@ -31,8 +31,12 @@ contract Lottery {
     // Time after which a stalled lottery can be refunded
     uint256 public refundTime;
 
-    // Bool signifying that at least one player was refunded
+    // Bool signifying that at least one refund was paid
     bool public refunding;
+
+    // Deployer of the contract, and the prize money added at deployment
+    address public sponsor;
+    uint256 public sponsoredAmount;
 
     // Price of the lottery ticket
     uint256 public ticketPrice;
@@ -50,6 +54,8 @@ contract Lottery {
     ) payable {
         deadline = block.timestamp + (_deadline * 1 minutes);
         refundTime = deadline + REFUND_TIMEOUT;
+        sponsor = msg.sender;
+        sponsoredAmount = msg.value;
         ticketPrice = 1 ether;
         seed = _seed;
         rng = RandomNumberGenerator(_rng);
@@ -132,7 +138,7 @@ contract Lottery {
         lotteryEnded = true;
     }
 
-    // Returns the price of the sender's tickets if the draw never completed
+    // Returns the sender's money if the draw never completed
     function claimRefund() public {
         require(block.timestamp > refundTime, "Refunds are not available yet");
         require(
@@ -144,12 +150,16 @@ contract Lottery {
             refunding || !rng.randomFulfilled(),
             "The random number is available, finish the drawing"
         );
-        uint256 count = ticketCount[msg.sender];
-        require(count > 0, "No tickets to refund");
+        uint256 amount = ticketCount[msg.sender] * ticketPrice;
+        if (msg.sender == sponsor) {
+            amount += sponsoredAmount;
+            sponsoredAmount = 0;
+        }
+        require(amount > 0, "Nothing to refund");
 
         refunding = true;
         ticketCount[msg.sender] = 0;
-        (bool success, ) = payable(msg.sender).call{value: count * ticketPrice}("");
+        (bool success, ) = payable(msg.sender).call{value: amount}("");
         require(success, "Failed to send Ether");
     }
 }

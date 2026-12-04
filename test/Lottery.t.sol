@@ -259,7 +259,7 @@ contract LotteryTest is Test {
         stall();
         refund(alice);
 
-        vm.expectRevert("No tickets to refund");
+        vm.expectRevert("Nothing to refund");
         refund(alice);
     }
 
@@ -267,7 +267,7 @@ contract LotteryTest is Test {
         buy(alice);
         stall();
 
-        vm.expectRevert("No tickets to refund");
+        vm.expectRevert("Nothing to refund");
         refund(carol);
         assertFalse(lottery.refunding());
     }
@@ -308,6 +308,22 @@ contract LotteryTest is Test {
         lottery.finishDrawing();
         refund(bob);
         assertEq(bob.balance, TICKET);
+    }
+
+    function test_SponsorGetsDeploymentFundsBack() public {
+        hoax(carol, 5 ether);
+        lottery = new Lottery{value: 5 ether}(424242, 1, address(rng));
+        buy(alice);
+        stall();
+
+        refund(carol);
+        refund(alice);
+
+        assertEq(carol.balance, 5 ether);
+        assertEq(alice.balance, TICKET);
+        assertEq(address(lottery).balance, 0);
+        vm.expectRevert("Nothing to refund");
+        refund(carol);
     }
 
     function test_NoRandomnessWhileSalesAreOpen() public {
