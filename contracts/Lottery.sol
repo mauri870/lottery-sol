@@ -16,6 +16,9 @@ contract Lottery {
     // Bool signifying that the lottery has ended
     bool lotteryEnded;
 
+    // Bool signifying that the winner has been paid
+    bool public prizeClaimed;
+
     // Deadline of the lottery
     uint256 public deadline;
 
@@ -79,6 +82,8 @@ contract Lottery {
     }
 
     function claimWinningPrice() public lotteryHasEnded isWinner {
+        require(!prizeClaimed, "The prize has already been claimed");
+        prizeClaimed = true;
         uint256 amount = address(this).balance;
         (bool success, ) = payable(msg.sender).call{value: amount}("");
         require(success, "Failed to send Ether");
