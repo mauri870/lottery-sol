@@ -10,6 +10,7 @@ import {RandomNumberGenerator} from "../contracts/RandomNumberGenerator.sol";
 contract LotteryTest is Test {
     uint256 constant TICKET = 1 ether;
     uint256 constant REQUEST_ID = 1;
+    uint256 constant FEE_PERCENT = 5;
 
     VRFCoordinatorV2_5Mock coordinator;
     RandomNumberGenerator rng;
@@ -20,13 +21,16 @@ contract LotteryTest is Test {
     address bob = makeAddr("bob");
     address carol = makeAddr("carol");
 
+    // The test contract deploys the lottery, so it receives the fee
+    receive() external payable {}
+
     function setUp() public {
         coordinator = new VRFCoordinatorV2_5Mock(0.1 ether, 1 gwei, 4e15);
         subscriptionId = coordinator.createSubscription();
         coordinator.fundSubscription(subscriptionId, 100 ether);
 
         rng = new RandomNumberGenerator(address(coordinator), bytes32(0), subscriptionId);
-        lottery = new Lottery(424242, 1, address(rng));
+        lottery = new Lottery(424242, 1, address(rng), FEE_PERCENT);
         rng.setLottery(address(lottery));
         coordinator.addConsumer(subscriptionId, address(rng));
     }
@@ -144,8 +148,79 @@ contract LotteryTest is Test {
         vm.prank(bob);
         lottery.claimWinningPrice();
 
-        assertEq(bob.balance, 3 * TICKET);
+        assertEq(bob.balance, 2.85 ether);
+        assertEq(address(lottery).balance, 0.15 ether);
+    }
+
+    function test_DeployerClaimsFee() public {
+        buy(alice);
+        buy(bob);
+        draw(0);
+        uint256 before = address(this).balance;
+
+        lottery.claimFee();
+        vm.prank(alice);
+        lottery.claimWinningPrice();
+
+        assertEq(address(this).balance - before, 0.1 ether);
+        assertEq(alice.balance, 1.9 ether);
         assertEq(address(lottery).balance, 0);
+    }
+
+    function test_DeployerClaimsFeeAfterWinner() public {
+        buy(alice);
+        draw(0);
+        vm.prank(alice);
+        lottery.claimWinningPrice();
+        uint256 before = address(this).balance;
+
+        lottery.claimFee();
+
+        assertEq(address(this).balance - before, 0.05 ether);
+        assertEq(address(lottery).balance, 0);
+    }
+
+    function test_FeeSkipsDeploymentFunds() public {
+        rng = new RandomNumberGenerator(address(coordinator), bytes32(0), subscriptionId);
+        lottery = new Lottery{value: 5 ether}(424242, 1, address(rng), FEE_PERCENT);
+        rng.setLottery(address(lottery));
+        coordinator.addConsumer(subscriptionId, address(rng));
+        buy(alice);
+
+        assertEq(lottery.fee(), 0.05 ether);
+    }
+
+    function test_ClaimFeeRejectsBeforeDrawingFinishes() public {
+        buy(alice);
+        closeSales();
+
+        vm.expectRevert("Lottery is still ongoing");
+        lottery.claimFee();
+    }
+
+    function test_ClaimFeeOnlyDeployer() public {
+        buy(alice);
+        draw(0);
+
+        vm.prank(alice);
+        vm.expectRevert("Only the deployer can claim the fee");
+        lottery.claimFee();
+    }
+
+    function test_ClaimFeeOnlyOnce() public {
+        buy(alice);
+        draw(0);
+        lottery.claimFee();
+
+        vm.expectRevert("The fee has already been claimed");
+        lottery.claimFee();
+    }
+
+    function test_ConstructorRejectsHighFee() public {
+        uint256 tooHigh = lottery.MAX_FEE_PERCENT() + 1;
+
+        vm.expectRevert("The fee is too high");
+        new Lottery(424242, 1, address(rng), tooHigh);
     }
 
     function test_ClaimRejectsLoser() public {
@@ -312,7 +387,7 @@ contract LotteryTest is Test {
 
     function test_SponsorGetsDeploymentFundsBack() public {
         hoax(carol, 5 ether);
-        lottery = new Lottery{value: 5 ether}(424242, 1, address(rng));
+        lottery = new Lottery{value: 5 ether}(424242, 1, address(rng), FEE_PERCENT);
         buy(alice);
         stall();
 

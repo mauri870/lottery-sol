@@ -2,7 +2,7 @@
 
 A simple smart contract for a lottery.
 
-The contract is instantiated with a seed and the deadline in minutes.
+The contract is instantiated with a seed, the deadline in minutes, the random number generator and the fee percentage.
 
 Everyone can buy a ticket until the deadline ends.
 
@@ -14,7 +14,9 @@ The owner of the RandomNumberGenerator contract can replace the VRF coordinator,
 
 The winner can then invoke claimWinningPrice to receive the prize.
 
-Once the winner is selected, further calls to buyTicket, startDrawing, finishDrawing and claimRefund are forbidden, and the prize can be claimed only once.
+The deployer takes a cut of the ticket sales, at most 10%, set at deployment and readable in feePercent. Once the winner is selected, the deployer can invoke claimFee to receive it. No fee is taken from refunds or from ETH sent at deployment.
+
+Once the winner is selected, further calls to buyTicket, startDrawing, finishDrawing and claimRefund are forbidden, and the prize and the fee can each be claimed only once.
 
 The project is built with [Foundry](https://getfoundry.sh), installed locally by yarn:
 
@@ -29,7 +31,7 @@ yarn test
 `yarn demo` simulates one round locally, with Chainlink's mock coordinator in place of the oracle:
 
 ```text
-Lottery deployed (ticket 1 ETH, sales open 1 minute)
+Lottery deployed (ticket 1 ETH, 5% fee, sales open 1 minute)
 Alice buys a ticket -> 9 ETH
 Bob buys a ticket -> 9 ETH
 Carol buys a ticket -> 9 ETH
@@ -37,15 +39,16 @@ Pot: 3 ETH
 -- Deadline reached, ticket sales are closed
 startDrawing: randomness requested
 finishDrawing: winner is player #2, Carol
-Carol claims -> 12 ETH, pot 0 ETH
+Carol claims -> 11.85 ETH
+Deployer claims the fee -> 0.15 ETH, pot 0 ETH
 ```
 
 ## Deploying to Sepolia
 
-Create and fund a subscription at [vrf.chain.link](https://vrf.chain.link), then deploy with its ID and the lottery duration in minutes:
+Create and fund a subscription at [vrf.chain.link](https://vrf.chain.link), then deploy with its ID, the lottery duration in minutes and the fee percentage:
 
 ```bash
-VRF_SUBSCRIPTION_ID=<id> DEADLINE_MINUTES=60 yarn forge script script/Deploy.s.sol \
+VRF_SUBSCRIPTION_ID=<id> DEADLINE_MINUTES=60 FEE_PERCENT=5 yarn forge script script/Deploy.s.sol \
     --rpc-url <sepolia rpc url> --account <keystore account> --broadcast
 ```
 

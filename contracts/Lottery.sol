@@ -7,6 +7,9 @@ contract Lottery {
     // How long a draw may stall before players can take their money back
     uint256 public constant REFUND_TIMEOUT = 7 days;
 
+    // Largest share of the ticket sales the deployer may take
+    uint256 public constant MAX_FEE_PERCENT = 10;
+
     // Index of the winning player
     uint256 public winnerPlayerIndex;
 
@@ -38,6 +41,10 @@ contract Lottery {
     address public sponsor;
     uint256 public sponsoredAmount;
 
+    // Share of the ticket sales paid to the deployer, and whether it was paid
+    uint256 public feePercent;
+    bool public feeClaimed;
+
     // Price of the lottery ticket
     uint256 public ticketPrice;
 
@@ -50,8 +57,11 @@ contract Lottery {
     constructor(
         uint256 _seed,
         uint256 _deadline,
-        address _rng
+        address _rng,
+        uint256 _feePercent
     ) payable {
+        require(_feePercent <= MAX_FEE_PERCENT, "The fee is too high");
+        feePercent = _feePercent;
         deadline = block.timestamp + (_deadline * 1 minutes);
         refundTime = deadline + REFUND_TIMEOUT;
         sponsor = msg.sender;
@@ -105,7 +115,24 @@ contract Lottery {
         require(!prizeClaimed, "The prize has already been claimed");
         prizeClaimed = true;
         uint256 amount = address(this).balance;
+        if (!feeClaimed) {
+            amount -= fee();
+        }
         (bool success, ) = payable(msg.sender).call{value: amount}("");
+        require(success, "Failed to send Ether");
+    }
+
+    // The deployer's cut. It does not apply to ETH sent at deployment
+    function fee() public view returns (uint256) {
+        return (players.length * ticketPrice * feePercent) / 100;
+    }
+
+    // Pays the deployer's cut, only once a winner has been selected
+    function claimFee() public lotteryHasEnded {
+        require(msg.sender == sponsor, "Only the deployer can claim the fee");
+        require(!feeClaimed, "The fee has already been claimed");
+        feeClaimed = true;
+        (bool success, ) = payable(msg.sender).call{value: fee()}("");
         require(success, "Failed to send Ether");
     }
 

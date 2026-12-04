@@ -14,10 +14,11 @@ contract Deploy is Script {
     function run() external returns (Lottery lottery, RandomNumberGenerator rng) {
         uint256 subscriptionId = vm.envUint("VRF_SUBSCRIPTION_ID");
         uint256 deadlineMinutes = vm.envUint("DEADLINE_MINUTES");
+        uint256 feePercent = vm.envUint("FEE_PERCENT");
 
         vm.startBroadcast();
         rng = new RandomNumberGenerator(VRF_COORDINATOR, KEY_HASH, subscriptionId);
-        lottery = new Lottery(424242, deadlineMinutes, address(rng));
+        lottery = new Lottery(424242, deadlineMinutes, address(rng), feePercent);
         rng.setLottery(address(lottery));
         vm.stopBroadcast();
     }

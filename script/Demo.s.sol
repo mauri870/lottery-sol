@@ -9,16 +9,19 @@ import {RandomNumberGenerator} from "../contracts/RandomNumberGenerator.sol";
 // One lottery round, simulated locally with a mock in place of the oracle
 contract Demo is Script {
     function run() external {
+        address deployer = makeAddr("Deployer");
+        vm.startPrank(deployer);
         VRFCoordinatorV2_5Mock coordinator = new VRFCoordinatorV2_5Mock(0.1 ether, 1 gwei, 4e15);
         uint256 subscriptionId = coordinator.createSubscription();
         coordinator.fundSubscription(subscriptionId, 100 ether);
 
         RandomNumberGenerator rng = new RandomNumberGenerator(address(coordinator), bytes32(0), subscriptionId);
-        Lottery lottery = new Lottery(424242, 1, address(rng));
+        Lottery lottery = new Lottery(424242, 1, address(rng), 5);
         rng.setLottery(address(lottery));
         coordinator.addConsumer(subscriptionId, address(rng));
+        vm.stopPrank();
 
-        console.log("Lottery deployed (ticket 1 ETH, sales open 1 minute)");
+        console.log("Lottery deployed (ticket 1 ETH, 5%% fee, sales open 1 minute)");
 
         string[3] memory names = ["Alice", "Bob", "Carol"];
         for (uint256 i = 0; i < names.length; i++) {
@@ -43,8 +46,9 @@ contract Demo is Script {
         address winner = lottery.players(index);
         vm.prank(winner);
         lottery.claimWinningPrice();
-        console.log(
-            "%s claims -> %s ETH, pot %s ETH", names[index], winner.balance / 1 ether, address(lottery).balance / 1 ether
-        );
+        console.log("%s claims -> %18e ETH", names[index], winner.balance);
+        vm.prank(deployer);
+        lottery.claimFee();
+        console.log("Deployer claims the fee -> %18e ETH, pot %18e ETH", deployer.balance, address(lottery).balance);
     }
 }
