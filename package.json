@@ -5,7 +5,7 @@
     "test": "forge test"
   },
   "dependencies": {
-    "@chainlink/contracts": "^0.2.2"
+    "@chainlink/contracts": "2.0.0"
   },
   "devDependencies": {
     "@foundry-rs/forge": "1.7.1",

@@ -6,7 +6,9 @@ The contract is instantiated with a seed and the deadline in minutes.
 
 Everyone can buy a ticket until the deadline ends.
 
-Once the deadline is reached, anyone can invoke the function startDrawing once to request a random number from a Chainlink oracle. After the oracle answers, anyone can invoke finishDrawing once to select the winner. The RandomNumberGenerator contract must hold enough LINK to pay for the request.
+Once the deadline is reached, anyone can invoke the function startDrawing once to request a random number from a Chainlink oracle. After the oracle answers, anyone can invoke finishDrawing once to select the winner. The request is paid by a Chainlink VRF v2.5 subscription, which must hold enough LINK before startDrawing is invoked. A request that stays unfunded eventually expires, and the lottery cannot request another one.
+
+The owner of the RandomNumberGenerator contract can replace the VRF coordinator, so players have to trust the deployer.
 
 The winner can then invoke claimWinningPrice to receive the prize.
 
@@ -18,5 +20,16 @@ The project is built with [Foundry](https://getfoundry.sh), installed locally by
 yarn install
 yarn build
 ```
+
+## Deploying to Sepolia
+
+Create and fund a subscription at [vrf.chain.link](https://vrf.chain.link), then deploy with its ID and the lottery duration in minutes:
+
+```bash
+VRF_SUBSCRIPTION_ID=<id> DEADLINE_MINUTES=60 yarn forge script script/Deploy.s.sol \
+    --rpc-url <sepolia rpc url> --account <keystore account> --broadcast
+```
+
+Finally, add the deployed RandomNumberGenerator as a consumer of the subscription.
 
 
