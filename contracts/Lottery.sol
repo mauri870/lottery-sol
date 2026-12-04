@@ -10,6 +10,9 @@ contract Lottery {
     // Mapping from ticket numbers to addresses
     address[] public players;
 
+    // Bool signifying that ticket sales are closed and the draw has started
+    bool public drawingStarted;
+
     // Bool signifying that the lottery has ended
     bool lotteryEnded;
 
@@ -34,7 +37,6 @@ contract Lottery {
         ticketPrice = 1 ether;
         seed = _seed;
         rng = RandomNumberGenerator(_rng);
-        rng.getRandomNumber();
     }
 
     modifier afterDeadline() {
@@ -82,12 +84,23 @@ contract Lottery {
         require(success, "Failed to send Ether");
     }
 
+    // Requests the random number once ticket sales are over
     function startDrawing() public afterDeadline {
+        require(!drawingStarted, "The drawing has already started");
+        require(players.length > 0, "Not enough players participating");
+
+        drawingStarted = true;
+        rng.getRandomNumber();
+    }
+
+    // Picks the winner once the oracle has answered
+    function finishDrawing() public {
+        require(drawingStarted, "The drawing has not started yet");
         require(
             lotteryEnded == false,
             "The lottery has ended. Please check if you won the price!"
         );
-        require(players.length > 0, "Not enough players participating");
+        require(rng.randomFulfilled(), "The random number is not available yet");
 
         uint256 randomNumber = rng.randomResult();
         winnerPlayerIndex = randomNumber % players.length;

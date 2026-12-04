@@ -6,11 +6,11 @@ The constract is instantiated with a seed and the deadline in minutes.
 
 Everyone can buy a ticket until the deadline ends.
 
-Once the deadline is reached, anyone can invoke the function startDrawing once to randomly select the winner. A non-deterministic random number is generated using a Chainlink oracle in order to choose a winner.
+Once the deadline is reached, anyone can invoke the function startDrawing once to request a random number from a Chainlink oracle. After the oracle answers, anyone can invoke finishDrawing once to select the winner. The RandomNumberGenerator contract must hold enough LINK to pay for the request.
 
 The winner can then invoke claimWinningPrice to receive the price.
 
-Further calls to buyTicket, startDrawing and claimWinningPrice are forbidden.
+Further calls to buyTicket, startDrawing, finishDrawing and claimWinningPrice are forbidden.
 
 ```bash
 truffle compile

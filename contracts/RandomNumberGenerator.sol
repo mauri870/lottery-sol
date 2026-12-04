@@ -8,6 +8,7 @@ contract RandomNumberGenerator is VRFConsumerBase {
     uint256 internal fee;
 
     uint256 public randomResult;
+    bool public randomFulfilled;
 
     constructor(
         address _vrfCoordinator,
@@ -35,5 +36,6 @@ contract RandomNumberGenerator is VRFConsumerBase {
      */
     function fulfillRandomness(bytes32, uint256 randomness) internal override {
         randomResult = randomness;
+        randomFulfilled = true;
     }
 }
