@@ -3,12 +3,15 @@
   "scripts": {
     "build": "bash script/foundry.sh forge build",
     "test": "bash script/foundry.sh forge test",
+    "demo": "bash script/demo.sh",
     "forge": "bash script/foundry.sh forge"
   },
   "dependencies": {
     "@chainlink/contracts": "2.0.0"
   },
   "devDependencies": {
+    "@foundry-rs/anvil": "1.7.1",
+    "@foundry-rs/cast": "1.7.1",
     "@foundry-rs/forge": "1.7.1",
     "forge-std": "github:foundry-rs/forge-std#v1.16.2"
   }
