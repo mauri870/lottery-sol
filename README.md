@@ -19,6 +19,7 @@ The project is built with [Foundry](https://getfoundry.sh), installed locally by
 ```bash
 yarn install
 yarn build
+yarn test
 ```
 
 ## Deploying to Sepolia

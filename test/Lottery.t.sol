@@ -1,0 +1,215 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.19;
+
+import {Test} from "forge-std/Test.sol";
+import {VRFCoordinatorV2_5Mock} from "@chainlink/contracts/src/v0.8/vrf/mocks/VRFCoordinatorV2_5Mock.sol";
+import {VRFConsumerBaseV2Plus} from "@chainlink/contracts/src/v0.8/vrf/VRFConsumerBaseV2Plus.sol";
+import {Lottery} from "../contracts/Lottery.sol";
+import {RandomNumberGenerator} from "../contracts/RandomNumberGenerator.sol";
+
+contract LotteryTest is Test {
+    uint256 constant TICKET = 1 ether;
+    uint256 constant REQUEST_ID = 1;
+
+    VRFCoordinatorV2_5Mock coordinator;
+    RandomNumberGenerator rng;
+    Lottery lottery;
+
+    address alice = makeAddr("alice");
+    address bob = makeAddr("bob");
+    address carol = makeAddr("carol");
+
+    function setUp() public {
+        coordinator = new VRFCoordinatorV2_5Mock(0.1 ether, 1 gwei, 4e15);
+        uint256 subscriptionId = coordinator.createSubscription();
+        coordinator.fundSubscription(subscriptionId, 100 ether);
+
+        rng = new RandomNumberGenerator(address(coordinator), bytes32(0), subscriptionId);
+        lottery = new Lottery(424242, 1, address(rng));
+        rng.setLottery(address(lottery));
+        coordinator.addConsumer(subscriptionId, address(rng));
+    }
+
+    function buy(address player) internal {
+        hoax(player, TICKET);
+        lottery.buyTicket{value: TICKET}();
+    }
+
+    function closeSales() internal {
+        vm.warp(lottery.deadline() + 1);
+    }
+
+    function fulfill(uint256 word) internal {
+        uint256[] memory words = new uint256[](1);
+        words[0] = word;
+        coordinator.fulfillRandomWordsWithOverride(REQUEST_ID, address(rng), words);
+    }
+
+    function draw(uint256 word) internal {
+        closeSales();
+        lottery.startDrawing();
+        fulfill(word);
+        lottery.finishDrawing();
+    }
+
+    function test_BuyTicket() public {
+        buy(alice);
+
+        assertEq(lottery.players(0), alice);
+        assertEq(address(lottery).balance, TICKET);
+    }
+
+    function test_BuyTicketRejectsWrongPrice() public {
+        vm.expectRevert("The transaction value did not match the predefined ticket price");
+        lottery.buyTicket{value: TICKET - 1}();
+    }
+
+    function test_BuyTicketRejectsAfterDeadline() public {
+        closeSales();
+
+        vm.expectRevert("This lottery has reached its deadline.");
+        lottery.buyTicket{value: TICKET}();
+    }
+
+    function test_StartDrawingRejectsBeforeDeadline() public {
+        buy(alice);
+
+        vm.expectRevert("The lottery deadline was not reached yet.");
+        lottery.startDrawing();
+    }
+
+    function test_StartDrawingRejectsWithoutPlayers() public {
+        closeSales();
+
+        vm.expectRevert("Not enough players participating");
+        lottery.startDrawing();
+    }
+
+    function test_StartDrawingOnlyOnce() public {
+        buy(alice);
+        closeSales();
+        lottery.startDrawing();
+
+        vm.expectRevert("The drawing has already started");
+        lottery.startDrawing();
+    }
+
+    function test_FinishDrawingRejectsBeforeStart() public {
+        vm.expectRevert("The drawing has not started yet");
+        lottery.finishDrawing();
+    }
+
+    function test_FinishDrawingWaitsForRandomness() public {
+        buy(alice);
+        closeSales();
+        lottery.startDrawing();
+
+        vm.expectRevert("The random number is not available yet");
+        lottery.finishDrawing();
+    }
+
+    function test_FinishDrawingOnlyOnce() public {
+        buy(alice);
+        draw(0);
+
+        vm.expectRevert("The lottery has ended. Please check if you won the prize!");
+        lottery.finishDrawing();
+    }
+
+    function test_FirstPlayerCanWin() public {
+        buy(alice);
+        buy(bob);
+        draw(2);
+
+        assertEq(lottery.winnerPlayerIndex(), 0);
+    }
+
+    function testFuzz_WinnerIsAPlayer(uint256 word, uint8 count) public {
+        uint256 players = bound(count, 1, 20);
+        for (uint256 i = 0; i < players; i++) {
+            buy(alice);
+        }
+        draw(word);
+
+        assertEq(lottery.winnerPlayerIndex(), word % players);
+    }
+
+    function test_WinnerClaimsPrize() public {
+        buy(alice);
+        buy(bob);
+        buy(carol);
+        draw(1);
+
+        vm.prank(bob);
+        lottery.claimWinningPrice();
+
+        assertEq(bob.balance, 3 * TICKET);
+        assertEq(address(lottery).balance, 0);
+    }
+
+    function test_ClaimRejectsLoser() public {
+        buy(alice);
+        buy(bob);
+        draw(1);
+
+        vm.prank(alice);
+        vm.expectRevert("Sorry, you didn't win this time!");
+        lottery.claimWinningPrice();
+    }
+
+    function test_ClaimRejectsBeforeDrawingFinishes() public {
+        buy(alice);
+        closeSales();
+        lottery.startDrawing();
+        fulfill(0);
+
+        vm.prank(alice);
+        vm.expectRevert("Lottery is still ongoing");
+        lottery.claimWinningPrice();
+    }
+
+    function test_ClaimOnlyOnce() public {
+        buy(alice);
+        draw(0);
+        vm.startPrank(alice);
+        lottery.claimWinningPrice();
+
+        vm.expectRevert("The prize has already been claimed");
+        lottery.claimWinningPrice();
+    }
+
+    function test_NoRandomnessWhileSalesAreOpen() public {
+        buy(alice);
+
+        vm.expectRevert(VRFCoordinatorV2_5Mock.InvalidRequest.selector);
+        fulfill(0);
+        assertFalse(rng.randomFulfilled());
+    }
+
+    function test_OnlyLotteryRequestsRandomness() public {
+        vm.expectRevert("Only the lottery can request randomness");
+        rng.getRandomNumber();
+    }
+
+    function test_SetLotteryOnlyOnce() public {
+        vm.expectRevert("The lottery is already set");
+        rng.setLottery(alice);
+    }
+
+    function test_SetLotteryOnlyOwner() public {
+        vm.prank(alice);
+        vm.expectRevert("Only callable by owner");
+        rng.setLottery(alice);
+    }
+
+    function test_OnlyCoordinatorFulfills() public {
+        uint256[] memory words = new uint256[](1);
+
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                VRFConsumerBaseV2Plus.OnlyCoordinatorCanFulfill.selector, address(this), address(coordinator)
+            )
+        );
+        rng.rawFulfillRandomWords(REQUEST_ID, words);
+    }
+}
