@@ -4,11 +4,17 @@ pragma solidity ^0.8.19;
 import "./RandomNumberGenerator.sol";
 
 contract Lottery {
+    // How long a draw may stall before players can take their money back
+    uint256 public constant REFUND_TIMEOUT = 7 days;
+
     // Index of the winning player
     uint256 public winnerPlayerIndex;
 
     // Mapping from ticket numbers to addresses
     address[] public players;
+
+    // Mapping from addresses to the number of tickets that can be refunded
+    mapping(address => uint256) public ticketCount;
 
     // Bool signifying that ticket sales are closed and the draw has started
     bool public drawingStarted;
@@ -21,6 +27,12 @@ contract Lottery {
 
     // Deadline of the lottery
     uint256 public deadline;
+
+    // Time after which a stalled lottery can be refunded
+    uint256 public refundTime;
+
+    // Bool signifying that at least one player was refunded
+    bool public refunding;
 
     // Price of the lottery ticket
     uint256 public ticketPrice;
@@ -37,6 +49,7 @@ contract Lottery {
         address _rng
     ) payable {
         deadline = block.timestamp + (_deadline * 1 minutes);
+        refundTime = deadline + REFUND_TIMEOUT;
         ticketPrice = 1 ether;
         seed = _seed;
         rng = RandomNumberGenerator(_rng);
@@ -79,6 +92,7 @@ contract Lottery {
             "The transaction value did not match the predefined ticket price"
         );
         players.push(msg.sender);
+        ticketCount[msg.sender]++;
     }
 
     function claimWinningPrice() public lotteryHasEnded isWinner {
@@ -93,8 +107,13 @@ contract Lottery {
     function startDrawing() public afterDeadline {
         require(!drawingStarted, "The drawing has already started");
         require(players.length > 0, "Not enough players participating");
+        require(
+            block.timestamp <= refundTime,
+            "The time to start the drawing has passed"
+        );
 
         drawingStarted = true;
+        refundTime = block.timestamp + REFUND_TIMEOUT;
         rng.getRandomNumber();
     }
 
@@ -105,10 +124,32 @@ contract Lottery {
             lotteryEnded == false,
             "The lottery has ended. Please check if you won the prize!"
         );
+        require(!refunding, "The lottery is being refunded");
         require(rng.randomFulfilled(), "The random number is not available yet");
 
         uint256 randomNumber = rng.randomResult();
         winnerPlayerIndex = randomNumber % players.length;
         lotteryEnded = true;
+    }
+
+    // Returns the price of the sender's tickets if the draw never completed
+    function claimRefund() public {
+        require(block.timestamp > refundTime, "Refunds are not available yet");
+        require(
+            lotteryEnded == false,
+            "The lottery has ended. Please check if you won the prize!"
+        );
+        // A late answer from the oracle must not stop refunds already underway
+        require(
+            refunding || !rng.randomFulfilled(),
+            "The random number is available, finish the drawing"
+        );
+        uint256 count = ticketCount[msg.sender];
+        require(count > 0, "No tickets to refund");
+
+        refunding = true;
+        ticketCount[msg.sender] = 0;
+        (bool success, ) = payable(msg.sender).call{value: count * ticketPrice}("");
+        require(success, "Failed to send Ether");
     }
 }

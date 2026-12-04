@@ -14,6 +14,7 @@ contract LotteryTest is Test {
     VRFCoordinatorV2_5Mock coordinator;
     RandomNumberGenerator rng;
     Lottery lottery;
+    uint256 subscriptionId;
 
     address alice = makeAddr("alice");
     address bob = makeAddr("bob");
@@ -21,7 +22,7 @@ contract LotteryTest is Test {
 
     function setUp() public {
         coordinator = new VRFCoordinatorV2_5Mock(0.1 ether, 1 gwei, 4e15);
-        uint256 subscriptionId = coordinator.createSubscription();
+        subscriptionId = coordinator.createSubscription();
         coordinator.fundSubscription(subscriptionId, 100 ether);
 
         rng = new RandomNumberGenerator(address(coordinator), bytes32(0), subscriptionId);
@@ -176,6 +177,137 @@ contract LotteryTest is Test {
 
         vm.expectRevert("The prize has already been claimed");
         lottery.claimWinningPrice();
+    }
+
+    function stall() internal {
+        vm.warp(lottery.refundTime() + 1);
+    }
+
+    function refund(address player) internal {
+        vm.prank(player);
+        lottery.claimRefund();
+    }
+
+    function test_RefundWhenOracleNeverAnswers() public {
+        buy(alice);
+        buy(bob);
+        buy(alice);
+        closeSales();
+        lottery.startDrawing();
+        stall();
+
+        refund(alice);
+        refund(bob);
+
+        assertEq(alice.balance, 2 * TICKET);
+        assertEq(bob.balance, TICKET);
+        assertEq(address(lottery).balance, 0);
+    }
+
+    function test_RefundWhenDrawingNeverStarts() public {
+        buy(alice);
+        stall();
+
+        refund(alice);
+
+        assertEq(alice.balance, TICKET);
+    }
+
+    function test_RefundWhenRequestKeepsReverting() public {
+        coordinator.removeConsumer(subscriptionId, address(rng));
+        buy(alice);
+        closeSales();
+        vm.expectRevert();
+        lottery.startDrawing();
+        stall();
+
+        refund(alice);
+
+        assertEq(alice.balance, TICKET);
+    }
+
+    function test_RefundRejectsBeforeTimeout() public {
+        buy(alice);
+        vm.warp(lottery.refundTime());
+
+        vm.expectRevert("Refunds are not available yet");
+        refund(alice);
+    }
+
+    function test_StartDrawingRestartsRefundTimer() public {
+        buy(alice);
+        vm.warp(lottery.refundTime());
+        lottery.startDrawing();
+
+        assertEq(lottery.refundTime(), block.timestamp + lottery.REFUND_TIMEOUT());
+        vm.warp(block.timestamp + 1);
+        vm.expectRevert("Refunds are not available yet");
+        refund(alice);
+    }
+
+    function test_StartDrawingRejectsAfterRefundTime() public {
+        buy(alice);
+        stall();
+
+        vm.expectRevert("The time to start the drawing has passed");
+        lottery.startDrawing();
+    }
+
+    function test_RefundOnlyOnce() public {
+        buy(alice);
+        buy(bob);
+        stall();
+        refund(alice);
+
+        vm.expectRevert("No tickets to refund");
+        refund(alice);
+    }
+
+    function test_RefundRejectsNonPlayer() public {
+        buy(alice);
+        stall();
+
+        vm.expectRevert("No tickets to refund");
+        refund(carol);
+        assertFalse(lottery.refunding());
+    }
+
+    function test_RefundRejectsOnceRandomnessArrived() public {
+        buy(alice);
+        buy(bob);
+        closeSales();
+        lottery.startDrawing();
+        fulfill(0);
+        stall();
+
+        vm.expectRevert("The random number is available, finish the drawing");
+        refund(bob);
+        lottery.finishDrawing();
+    }
+
+    function test_RefundRejectsAfterDrawingFinishes() public {
+        buy(alice);
+        buy(bob);
+        draw(0);
+        stall();
+
+        vm.expectRevert("The lottery has ended. Please check if you won the prize!");
+        refund(bob);
+    }
+
+    function test_LateRandomnessDoesNotInterruptRefunds() public {
+        buy(alice);
+        buy(bob);
+        closeSales();
+        lottery.startDrawing();
+        stall();
+        refund(alice);
+        fulfill(1);
+
+        vm.expectRevert("The lottery is being refunded");
+        lottery.finishDrawing();
+        refund(bob);
+        assertEq(bob.balance, TICKET);
     }
 
     function test_NoRandomnessWhileSalesAreOpen() public {
