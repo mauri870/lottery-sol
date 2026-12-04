@@ -90,7 +90,7 @@ contract Lottery {
         require(players.length > 0, "Not enough players participating");
 
         uint256 randomNumber = rng.randomResult();
-        winnerPlayerIndex = (randomNumber % players.length) + 1;
+        winnerPlayerIndex = randomNumber % players.length;
         lotteryEnded = true;
     }
 }
