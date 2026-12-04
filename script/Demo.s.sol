@@ -23,13 +23,15 @@ contract Demo is Script {
 
         console.log("Lottery deployed (ticket 1 ETH, 5%% fee, sales open 1 minute)");
 
+        console.log("Each player starts with 10 ETH in their wallet");
+
         string[3] memory names = ["Alice", "Bob", "Carol"];
         for (uint256 i = 0; i < names.length; i++) {
             address player = makeAddr(names[i]);
             vm.deal(player, 10 ether);
             vm.prank(player);
             lottery.buyTicket{value: 1 ether}();
-            console.log("%s buys a ticket -> %s ETH", names[i], player.balance / 1 ether);
+            console.log("%s buys a ticket for 1 ETH (wallet: %s ETH)", names[i], player.balance / 1 ether);
         }
         console.log("Pot: %s ETH", address(lottery).balance / 1 ether);
 
@@ -44,11 +46,12 @@ contract Demo is Script {
         console.log("finishDrawing: winner is player #%s, %s", index, names[index]);
 
         address winner = lottery.players(index);
+        uint256 before = winner.balance;
         vm.prank(winner);
         lottery.claimWinningPrice();
-        console.log("%s claims -> %18e ETH", names[index], winner.balance);
+        console.log("%s claims the %18e ETH prize (wallet: %18e ETH)", names[index], winner.balance - before, winner.balance);
         vm.prank(deployer);
         lottery.claimFee();
-        console.log("Deployer claims the fee -> %18e ETH, pot %18e ETH", deployer.balance, address(lottery).balance);
+        console.log("Deployer claims the %18e ETH fee (pot: %18e ETH)", deployer.balance, address(lottery).balance);
     }
 }

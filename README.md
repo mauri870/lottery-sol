@@ -32,15 +32,16 @@ yarn test
 
 ```text
 Lottery deployed (ticket 1 ETH, 5% fee, sales open 1 minute)
-Alice buys a ticket -> 9 ETH
-Bob buys a ticket -> 9 ETH
-Carol buys a ticket -> 9 ETH
+Each player starts with 10 ETH in their wallet
+Alice buys a ticket for 1 ETH (wallet: 9 ETH)
+Bob buys a ticket for 1 ETH (wallet: 9 ETH)
+Carol buys a ticket for 1 ETH (wallet: 9 ETH)
 Pot: 3 ETH
 -- Deadline reached, ticket sales are closed
 startDrawing: randomness requested
 finishDrawing: winner is player #2, Carol
-Carol claims -> 11.85 ETH
-Deployer claims the fee -> 0.15 ETH, pot 0 ETH
+Carol claims the 2.85 ETH prize (wallet: 11.85 ETH)
+Deployer claims the 0.15 ETH fee (pot: 0 ETH)
 ```
 
 ## Deploying to Sepolia
