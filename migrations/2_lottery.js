@@ -11,4 +11,6 @@ module.exports = async (deployer) => {
   const rngInstance = await RandomNumberGenerator.deployed();
 
   await deployer.deploy(Lottery, 424242, 1, rngInstance.address);
+  const lotteryInstance = await Lottery.deployed();
+  await rngInstance.setLottery(lotteryInstance.address);
 };

@@ -10,6 +10,9 @@ contract RandomNumberGenerator is VRFConsumerBase {
     uint256 public randomResult;
     bool public randomFulfilled;
 
+    address public owner;
+    address public lottery;
+
     constructor(
         address _vrfCoordinator,
         address _link,
@@ -18,12 +21,23 @@ contract RandomNumberGenerator is VRFConsumerBase {
     ) VRFConsumerBase(_vrfCoordinator, _link) {
         keyHash = _keyhash;
         fee = _fee;
+        owner = msg.sender;
+    }
+
+    /**
+     * Sets the only address allowed to request randomness. Can be set once.
+     */
+    function setLottery(address _lottery) external {
+        require(msg.sender == owner, "Only the owner can set the lottery");
+        require(lottery == address(0), "The lottery is already set");
+        lottery = _lottery;
     }
 
     /**
      * Requests randomness
      */
     function getRandomNumber() public returns (bytes32 requestId) {
+        require(msg.sender == lottery, "Only the lottery can request randomness");
         require(
             LINK.balanceOf(address(this)) >= fee,
             "Not enough LINK - fill contract with faucet"
