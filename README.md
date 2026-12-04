@@ -10,7 +10,7 @@ Once the deadline is reached, anyone can invoke the function startDrawing once t
 
 If the drawing stalls, every player can invoke claimRefund to get the price of their tickets back, and the deployer gets back any ETH sent at deployment. Refunds open 7 days after startDrawing, or 7 days after the deadline if nobody invoked it, and only while the random number has not arrived. startDrawing is rejected once that first period has passed, and finishDrawing once any refund has been paid.
 
-The owner of the RandomNumberGenerator contract can replace the VRF coordinator, so players have to trust the deployer.
+The VRF coordinator is fixed when the RandomNumberGenerator contract is deployed, and nobody can replace it. If Chainlink retires that coordinator, a new lottery has to be deployed. Before buying a ticket, check that the vrfCoordinator of the lottery's rng is the address Chainlink publishes, and that the lottery of that rng is this lottery.
 
 The winner can then invoke claimWinningPrice to receive the prize.
 

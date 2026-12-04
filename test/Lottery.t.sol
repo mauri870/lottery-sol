@@ -3,7 +3,6 @@ pragma solidity ^0.8.19;
 
 import {Test} from "forge-std/Test.sol";
 import {VRFCoordinatorV2_5Mock} from "@chainlink/contracts/src/v0.8/vrf/mocks/VRFCoordinatorV2_5Mock.sol";
-import {VRFConsumerBaseV2Plus} from "@chainlink/contracts/src/v0.8/vrf/VRFConsumerBaseV2Plus.sol";
 import {Lottery} from "../contracts/Lottery.sol";
 import {RandomNumberGenerator} from "../contracts/RandomNumberGenerator.sol";
 
@@ -421,18 +420,21 @@ contract LotteryTest is Test {
 
     function test_SetLotteryOnlyOwner() public {
         vm.prank(alice);
-        vm.expectRevert("Only callable by owner");
+        vm.expectRevert("Only the owner can set the lottery");
         rng.setLottery(alice);
     }
 
     function test_OnlyCoordinatorFulfills() public {
         uint256[] memory words = new uint256[](1);
 
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                VRFConsumerBaseV2Plus.OnlyCoordinatorCanFulfill.selector, address(this), address(coordinator)
-            )
-        );
+        vm.expectRevert("Only the VRF coordinator can fulfill");
         rng.rawFulfillRandomWords(REQUEST_ID, words);
+    }
+
+    function test_OwnerCannotReplaceCoordinator() public {
+        (bool success, ) = address(rng).call(abi.encodeWithSignature("setCoordinator(address)", address(this)));
+
+        assertFalse(success);
+        assertEq(address(rng.vrfCoordinator()), address(coordinator));
     }
 }

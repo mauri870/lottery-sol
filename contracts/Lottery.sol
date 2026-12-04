@@ -52,7 +52,7 @@ contract Lottery {
     uint256 seed;
 
     // Random Number Generator Contract
-    RandomNumberGenerator rng;
+    RandomNumberGenerator public rng;
 
     constructor(
         uint256 _seed,

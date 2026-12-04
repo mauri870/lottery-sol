@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.19;
 
-import {VRFConsumerBaseV2Plus} from "@chainlink/contracts/src/v0.8/vrf/VRFConsumerBaseV2Plus.sol";
+import {IVRFCoordinatorV2Plus} from "@chainlink/contracts/src/v0.8/vrf/interfaces/IVRFCoordinatorV2Plus.sol";
 import {VRFV2PlusClient} from "@chainlink/contracts/src/v0.8/vrf/libraries/VRFV2PlusClient.sol";
 
-contract RandomNumberGenerator is VRFConsumerBaseV2Plus {
+// Chainlink's VRFConsumerBaseV2Plus lets its owner replace the coordinator, and
+// so choose the random number. This contract fixes the coordinator instead.
+contract RandomNumberGenerator {
     uint16 internal constant REQUEST_CONFIRMATIONS = 3;
     uint32 internal constant CALLBACK_GAS_LIMIT = 100_000;
 
@@ -14,13 +16,17 @@ contract RandomNumberGenerator is VRFConsumerBaseV2Plus {
     uint256 public randomResult;
     bool public randomFulfilled;
 
+    IVRFCoordinatorV2Plus public immutable vrfCoordinator;
+    address public immutable owner;
     address public lottery;
 
     constructor(
         address _vrfCoordinator,
         bytes32 _keyHash,
         uint256 _subscriptionId
-    ) VRFConsumerBaseV2Plus(_vrfCoordinator) {
+    ) {
+        vrfCoordinator = IVRFCoordinatorV2Plus(_vrfCoordinator);
+        owner = msg.sender;
         keyHash = _keyHash;
         subscriptionId = _subscriptionId;
     }
@@ -28,7 +34,8 @@ contract RandomNumberGenerator is VRFConsumerBaseV2Plus {
     /**
      * Sets the only address allowed to request randomness. Can be set once.
      */
-    function setLottery(address _lottery) external onlyOwner {
+    function setLottery(address _lottery) external {
+        require(msg.sender == owner, "Only the owner can set the lottery");
         require(lottery == address(0), "The lottery is already set");
         lottery = _lottery;
     }
@@ -39,7 +46,7 @@ contract RandomNumberGenerator is VRFConsumerBaseV2Plus {
     function getRandomNumber() public returns (uint256 requestId) {
         require(msg.sender == lottery, "Only the lottery can request randomness");
         return
-            s_vrfCoordinator.requestRandomWords(
+            vrfCoordinator.requestRandomWords(
                 VRFV2PlusClient.RandomWordsRequest({
                     keyHash: keyHash,
                     subId: subscriptionId,
@@ -56,10 +63,14 @@ contract RandomNumberGenerator is VRFConsumerBaseV2Plus {
     /**
      * Callback function used by VRF Coordinator
      */
-    function fulfillRandomWords(
+    function rawFulfillRandomWords(
         uint256,
         uint256[] calldata randomWords
-    ) internal override {
+    ) external {
+        require(
+            msg.sender == address(vrfCoordinator),
+            "Only the VRF coordinator can fulfill"
+        );
         randomResult = randomWords[0];
         randomFulfilled = true;
     }
