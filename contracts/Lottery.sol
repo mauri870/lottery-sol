@@ -174,7 +174,7 @@ contract Lottery {
         );
         // A late answer from the oracle must not stop refunds already underway
         require(
-            refunding || !rng.randomFulfilled(),
+            refunding || !drawingStarted || !rng.randomFulfilled(),
             "The random number is available, finish the drawing"
         );
         uint256 amount = ticketCount[msg.sender] * ticketPrice;

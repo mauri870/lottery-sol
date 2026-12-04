@@ -400,6 +400,21 @@ contract LotteryTest is Test {
         refund(carol);
     }
 
+    function test_RefundWhenOwnerRegistersAnotherRequester() public {
+        rng = new RandomNumberGenerator(address(coordinator), bytes32(0), subscriptionId);
+        lottery = new Lottery(424242, 1, address(rng), FEE_PERCENT);
+        rng.setLottery(address(this));
+        coordinator.addConsumer(subscriptionId, address(rng));
+        buy(alice);
+        rng.getRandomNumber();
+        fulfill(0);
+        stall();
+
+        refund(alice);
+
+        assertEq(alice.balance, TICKET);
+    }
+
     function test_NoRandomnessWhileSalesAreOpen() public {
         buy(alice);
 
